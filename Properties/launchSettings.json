@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "TagBag (Package)": {
+      "commandName": "MsixPackage"
+    },
+    "TagBag (Unpackaged)": {
+      "commandName": "Project"
+    }
+  }
+}
