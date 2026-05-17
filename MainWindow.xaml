@@ -50,12 +50,7 @@
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
             </NavigationView.MenuItems>
-            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                <TextBlock
-                    Foreground="{ThemeResource TextFillColorPrimaryBrush}"
-                    Style="{StaticResource TitleTextBlockStyle}"
-                    Text="Hello World" />
-            </StackPanel>
+            <Frame x:Name="ContentFrame" />
         </NavigationView>
     </Grid>
 </Window>

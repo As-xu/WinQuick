@@ -1,34 +1,49 @@
-using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Controls.Primitives;
-using Microsoft.UI.Xaml.Data;
-using Microsoft.UI.Xaml.Input;
-using Microsoft.UI.Xaml.Media;
-using Microsoft.UI.Xaml.Navigation;
 using System;
 using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Runtime.InteropServices.WindowsRuntime;
-using Windows.Foundation;
-using Windows.Foundation.Collections;
-
-// To learn more about WinUI, the WinUI project structure,
-// and more about our project templates, see: http://aka.ms/winui-project-info.
+using Microsoft.UI.Windowing;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
 
 namespace WinQuick
 {
-    /// <summary>
-    /// An empty window that can be used on its own or navigated to within a Frame.
-    /// </summary>
     public sealed partial class MainWindow : Window
     {
+        private const int MinWindowWidth = 600;
+        private const int MinWindowHeight = 600;
+
+        private readonly Dictionary<string, Type> _pageMap = new()
+        {
+            ["mainPanel"] = typeof(MainPanelPage),
+            ["deploy"] = typeof(DeployPage),
+            ["optimize"] = typeof(OptimizePage),
+        };
+
         public MainWindow()
         {
             InitializeComponent();
             ExtendsContentIntoTitleBar = true;
             SetTitleBar(AppTitleBar);
             NavView.SelectedItem = NavView.MenuItems[0];
+            ContentFrame.Navigate(typeof(MainPanelPage));
+
+            NavView.SelectionChanged += (_, args) =>
+            {
+                if (args.SelectedItem is NavigationViewItem { Tag: string tag } && _pageMap.TryGetValue(tag, out var pageType))
+                    ContentFrame.Navigate(pageType);
+            };
+
+            AppWindow.Changed += (_, args) =>
+            {
+                if (!args.DidSizeChange)
+                    return;
+
+                var size = AppWindow.Size;
+                var changed = false;
+                if (size.Width < MinWindowWidth) { size.Width = MinWindowWidth; changed = true; }
+                if (size.Height < MinWindowHeight) { size.Height = MinWindowHeight; changed = true; }
+                if (changed)
+                    AppWindow.Resize(size);
+            };
         }
     }
 }
