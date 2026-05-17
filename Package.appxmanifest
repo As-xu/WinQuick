@@ -16,7 +16,7 @@
   <mp:PhoneIdentity PhoneProductId="30875f44-931f-466e-953c-dc88f1cd16aa" PhonePublisherId="00000000-0000-0000-0000-000000000000"/>
 
   <Properties>
-    <DisplayName>TagBag</DisplayName>
+    <DisplayName>WinQuick</DisplayName>
     <PublisherDisplayName>xusong</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
   </Properties>
@@ -35,8 +35,8 @@
       Executable="$targetnametoken$.exe"
       EntryPoint="$targetentrypoint$">
       <uap:VisualElements
-        DisplayName="TagBag"
-        Description="TagBag"
+        DisplayName="WinQuick"
+        Description="WinQuick"
         BackgroundColor="transparent"
         Square150x150Logo="Assets\Square150x150Logo.png"
         Square44x44Logo="Assets\Square44x44Logo.png">

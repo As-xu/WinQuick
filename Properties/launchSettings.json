@@ -1,9 +1,9 @@
 {
   "profiles": {
-    "TagBag (Package)": {
+    "WinQuick (Package)": {
       "commandName": "MsixPackage"
     },
-    "TagBag (Unpackaged)": {
+    "WinQuick (Unpackaged)": {
       "commandName": "Project"
     }
   }
