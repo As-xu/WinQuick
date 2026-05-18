@@ -8,9 +8,11 @@ namespace WinQuick
 {
     public sealed partial class MainWindow : Window
     {
+        // 窗口最小尺寸（WinUI 3 不支持在 XAML Window 上直接设置 MinWidth/MinHeight）
         private const int MinWindowWidth = 600;
         private const int MinWindowHeight = 600;
 
+        // 侧边栏 Tag → 页面类型映射，与 MainWindow.xaml 中 NavigationViewItem 的 Tag 对应
         private readonly Dictionary<string, Type> _pageMap = new()
         {
             ["mainPanel"] = typeof(MainPanelPage),
@@ -23,15 +25,22 @@ namespace WinQuick
             InitializeComponent();
             ExtendsContentIntoTitleBar = true;
             SetTitleBar(AppTitleBar);
+
+            // 设置窗口初始尺寸（客户端区域 800×700）
+            AppWindow.ResizeClient(new Windows.Graphics.SizeInt32(800, 700));
+
+            // 默认选中第一个菜单项并导航到对应页面
             NavView.SelectedItem = NavView.MenuItems[0];
             ContentFrame.Navigate(typeof(MainPanelPage));
 
+            // 侧边栏选中项变化时，根据 Tag 切换到对应页面
             NavView.SelectionChanged += (_, args) =>
             {
                 if (args.SelectedItem is NavigationViewItem { Tag: string tag } && _pageMap.TryGetValue(tag, out var pageType))
                     ContentFrame.Navigate(pageType);
             };
 
+            // 监听窗口尺寸变化，强制限制最小宽度和高度
             AppWindow.Changed += (_, args) =>
             {
                 if (!args.DidSizeChange)

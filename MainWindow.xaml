@@ -25,7 +25,7 @@
                 <FontIconSource Glyph="&#xF4AA;" />
             </TitleBar.IconSource>
         </TitleBar>
-        <!--  App content  -->
+        <!--  侧边栏导航 + 页面 Frame，选中菜单项时通过 SelectionChanged 事件切换页面  -->
         <NavigationView
             Grid.Row="1"
             IsBackButtonVisible="Collapsed"
@@ -34,6 +34,7 @@
             PaneDisplayMode="Auto"
             x:Name="NavView">
             <NavigationView.MenuItems>
+                <!--  Tag 值与 MainWindow.xaml.cs 中 _pageMap 字典的 key 一一对应  -->
                 <NavigationViewItem Content="主面板" Tag="mainPanel">
                     <NavigationViewItem.Icon>
                         <FontIcon Glyph="&#xe70a;" />
