@@ -11,7 +11,7 @@ namespace WinQuick.Services.Parsers
 
         public ProxyNode Parse(YamlMappingNode yamlNode)
         {
-            var name = yamlNode.GetString("name");
+            var name = yamlNode.GetString("name")!;
             var (country, flag) = CountryFlagHelper.Extract(name);
             var extra = new Dictionary<string, string>();
 
@@ -25,7 +25,7 @@ namespace WinQuick.Services.Parsers
             {
                 Name = name,
                 Type = "trojan",
-                Server = yamlNode.GetString("server"),
+                Server = yamlNode.GetString("server")!,
                 Port = int.Parse(yamlNode.GetString("port") ?? "443"),
                 Country = country,
                 CountryFlag = flag,
