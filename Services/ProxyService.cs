@@ -8,16 +8,17 @@ using WinQuick.Services.Parsers;
 
 namespace WinQuick.Services
 {
+    // 代理服务：管理 sing-box 进程生命周期、生成临时配置、设置/清除 Windows 系统代理
     public class ProxyService : IDisposable
     {
-        private readonly string _singBoxPath;
-        private readonly string _tempDir;
-        private Process? _process;
+        private readonly string _singBoxPath;           // sing-box.exe 路径（输出目录 Tools\）
+        private readonly string _tempDir;               // 临时配置目录（%Temp%\WinQuick\sing-box\）
+        private Process? _process;                      // sing-box 进程实例
         private readonly YamlConfigService _configService;
 
-        public bool IsConnected { get; private set; }
-        public ProxyMode CurrentMode { get; private set; }
-        public event Action<bool>? ConnectionStateChanged;
+        public bool IsConnected { get; private set; }                     // 是否已连接
+        public ProxyMode CurrentMode { get; private set; }                // 当前代理模式
+        public event Action<bool>? ConnectionStateChanged;                // 连接状态变化事件
 
         public ProxyService(YamlConfigService configService)
         {
@@ -27,6 +28,7 @@ namespace WinQuick.Services
             Directory.CreateDirectory(_tempDir);
         }
 
+        // 连接指定节点：生成 sing-box 配置 → 启动进程 → 视模式设置系统代理
         public async Task<bool> Connect(ProxyNode node, ProxyMode mode, int httpPort = 7890, int socksPort = 7891)
         {
             if (IsConnected) await Disconnect();
@@ -83,6 +85,7 @@ namespace WinQuick.Services
             }
         }
 
+        // 断开连接：杀死 sing-box 进程 → 清除系统代理 → 清理临时配置
         public async Task Disconnect()
         {
             if (_process is { HasExited: false })
@@ -105,6 +108,7 @@ namespace WinQuick.Services
             ConnectionStateChanged?.Invoke(false);
         }
 
+        // 生成 sing-box 临时配置文件：mixed 入站（SOCKS5 + HTTP 单端口）+ Trojan 出站 + direct 兜底
         private string GenerateSingBoxConfig(ProxyNode node, int mixedPort)
         {
             var parser = new TrojanParser();
@@ -138,7 +142,7 @@ namespace WinQuick.Services
             return configPath;
         }
 
-        // --- 系统代理（注册表 + WinAPI 刷新）---
+        // ==================== 系统代理：注册表写入 + WinAPI 刷新 ====================
 
         [DllImport("wininet.dll", SetLastError = true)]
         private static extern bool InternetSetOption(

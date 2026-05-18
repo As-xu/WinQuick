@@ -10,19 +10,22 @@ using WinQuick.Services;
 
 namespace WinQuick.ViewModels
 {
+    // MVVM ViewModel：持有所有 UI 状态 + 命令，通过 CommunityToolkit.Mvvm 源生成器暴露 Observable 属性和 RelayCommand
     public partial class ProxyViewModel : ObservableObject
     {
         private readonly YamlConfigService _configService;
         private readonly ProxyService _proxyService;
 
+        // -- 绑定到 UI 的 Observable 属性（[ObservableProperty] 自动生成大写属性名） --
+
         [ObservableProperty]
         private ObservableCollection<RecentEntry> _recentNodes = new();
 
         [ObservableProperty]
-        private ObservableCollection<CountryGroup> _countryGroups = new();
+        private ObservableCollection<CountryGroup> _countryGroups = new();        // 全部节点（按国家分组）
 
         [ObservableProperty]
-        private ObservableCollection<CountryGroup> _filteredGroups = new();
+        private ObservableCollection<CountryGroup> _filteredGroups = new();       // 搜索过滤后的节点组
 
         [ObservableProperty]
         private ProxyMode _selectedMode = ProxyMode.Local;
@@ -37,13 +40,13 @@ namespace WinQuick.ViewModels
         private string _statusText = "未连接";
 
         [ObservableProperty]
-        private string _searchText = string.Empty;
+        private string _searchText = string.Empty;                               // 搜索框文本
 
         [ObservableProperty]
         private string _currentConfigFile = string.Empty;
 
         [ObservableProperty]
-        private bool _hasConfig;
+        private bool _hasConfig;                                                  // 是否已导入 YAML
 
         [ObservableProperty]
         private int _nodeCount;
@@ -65,6 +68,7 @@ namespace WinQuick.ViewModels
             RecentNodes = new ObservableCollection<RecentEntry>(_configService.LoadRecent());
         }
 
+        // 由 code-behind 文件选择器调用：导入 → 刷新分组/最近连接 → 恢复上次选中节点
         public async Task ImportYamlFile(string filePath)
         {
             _configService.ImportYaml(filePath);
@@ -82,6 +86,7 @@ namespace WinQuick.ViewModels
             }
         }
 
+        // 连接：启动 sing-box → 设置系统代理 → 保存设置
         [RelayCommand]
         public async Task Connect()
         {
@@ -100,12 +105,14 @@ namespace WinQuick.ViewModels
             }
         }
 
+        // 断开：停止 sing-box → 清除系统代理
         [RelayCommand]
         public async Task Disconnect()
         {
             await _proxyService.Disconnect();
         }
 
+        // 最近连接快捷入口：点击标签直接选中节点并发起连接
         [RelayCommand]
         public async Task QuickConnect(RecentEntry entry)
         {
@@ -115,11 +122,14 @@ namespace WinQuick.ViewModels
             await Connect();
         }
 
+        // 搜索文本变化时触发过滤（由 CommunityToolkit.Mvvm 源生成器调用）
         partial void OnSearchTextChanged(string value)
         {
+            _ = value; // value 由源生成器强制要求，实际过滤通过 SearchText 属性完成
             FilterGroups();
         }
 
+        // 从 YamlConfigService 重新加载节点并按国家分组
         private void RefreshGroupedNodes()
         {
             var groups = _configService.GetNodesByCountry()
@@ -129,6 +139,7 @@ namespace WinQuick.ViewModels
             FilterGroups();
         }
 
+        // 根据搜索文本过滤节点组：空时显示全部，否则按节点名模糊匹配
         private void FilterGroups()
         {
             if (string.IsNullOrWhiteSpace(SearchText))
@@ -145,12 +156,14 @@ namespace WinQuick.ViewModels
             FilteredGroups = new ObservableCollection<CountryGroup>(filtered);
         }
 
+        // 从持久化重新加载最近连接
         private void RefreshRecent()
         {
             RecentNodes = new ObservableCollection<RecentEntry>(_configService.LoadRecent());
         }
     }
 
+    // UI 辅助模型：一个国家的节点分组，用于绑定 ListView 数据源
     public class CountryGroup
     {
         public string Country { get; }
