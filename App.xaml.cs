@@ -26,6 +26,7 @@ namespace WinQuick
     /// </summary>
     public partial class App : Application
     {
+        public static MainWindow? MainWindow { get; private set; }
         private Window? _window;
 
         /// <summary>
@@ -44,6 +45,7 @@ namespace WinQuick
         protected override void OnLaunched(Microsoft.UI.Xaml.LaunchActivatedEventArgs args)
         {
             _window = new MainWindow();
+            MainWindow = _window as MainWindow;
             _window.Activate();
         }
     }
