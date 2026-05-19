@@ -37,11 +37,15 @@
     <ProjectCapability Include="Msix" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.26100.7705" />
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.8.260317003" />
     <PackageReference Include="YamlDotNet" Version="16.3.0" />
-    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
+  </ItemGroup>
+
+  <!--  将 Tools 目录中的文件复制到输出目录（sing-box.exe 等）  -->
+  <ItemGroup>
+    <None Update="Tools\**\*" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <!--
