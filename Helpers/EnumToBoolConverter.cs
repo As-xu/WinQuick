@@ -18,7 +18,7 @@ namespace WinQuick.Helpers
         {
             if (value is true && parameter is string s)
                 return Enum.Parse(targetType, s);
-            return null!;
+            return Microsoft.UI.Xaml.DependencyProperty.UnsetValue;
         }
     }
 }

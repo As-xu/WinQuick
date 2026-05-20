@@ -1,8 +1,11 @@
 using System;
 using System.Collections.Generic;
+using CommunityToolkit.Mvvm.DependencyInjection;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using WinQuick.Services.Logging;
+using WinQuick.Views.Pages;
 
 namespace WinQuick
 {
@@ -11,6 +14,7 @@ namespace WinQuick
         // 窗口最小尺寸（WinUI 3 不支持在 XAML Window 上直接设置 MinWidth/MinHeight）
         private const int MinWindowWidth = 600;
         private const int MinWindowHeight = 600;
+        private readonly ILogger? _logger;
 
         // 侧边栏 Tag → 页面类型映射，与 MainWindow.xaml 中 NavigationViewItem 的 Tag 对应
         private readonly Dictionary<string, Type> _pageMap = new()
@@ -23,6 +27,8 @@ namespace WinQuick
         public MainWindow()
         {
             InitializeComponent();
+            _logger = Ioc.Default.GetService<ILogger>();
+
             ExtendsContentIntoTitleBar = true;
             SetTitleBar(AppTitleBar);
 
@@ -31,13 +37,13 @@ namespace WinQuick
 
             // 默认选中第一个菜单项并导航到对应页面
             NavView.SelectedItem = NavView.MenuItems[0];
-            ContentFrame.Navigate(typeof(MainPanelPage));
+            NavigateTo("mainPanel", typeof(MainPanelPage));
 
             // 侧边栏选中项变化时，根据 Tag 切换到对应页面
             NavView.SelectionChanged += (_, args) =>
             {
                 if (args.SelectedItem is NavigationViewItem { Tag: string tag } && _pageMap.TryGetValue(tag, out var pageType))
-                    ContentFrame.Navigate(pageType);
+                    NavigateTo(tag, pageType);
             };
 
             // 监听窗口尺寸变化，强制限制最小宽度和高度
@@ -53,6 +59,12 @@ namespace WinQuick
                 if (changed)
                     AppWindow.Resize(size);
             };
+        }
+
+        private void NavigateTo(string tag, Type pageType)
+        {
+            _logger?.Info($"Navigating to: {tag}");
+            ContentFrame.Navigate(pageType);
         }
     }
 }

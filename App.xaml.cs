@@ -1,52 +1,68 @@
-﻿using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Controls.Primitives;
-using Microsoft.UI.Xaml.Data;
-using Microsoft.UI.Xaml.Input;
-using Microsoft.UI.Xaml.Media;
-using Microsoft.UI.Xaml.Navigation;
-using Microsoft.UI.Xaml.Shapes;
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Runtime.InteropServices.WindowsRuntime;
-using Windows.ApplicationModel;
-using Windows.ApplicationModel.Activation;
-using Windows.Foundation;
-using Windows.Foundation.Collections;
-
-// To learn more about WinUI, the WinUI project structure,
-// and more about our project templates, see: http://aka.ms/winui-project-info.
+using CommunityToolkit.Mvvm.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.UI.Xaml;
+using WinQuick.Models;
+using WinQuick.Services;
+using WinQuick.Services.Logging;
+using WinQuick.Services.Persistence;
+using WinQuick.ViewModels;
 
 namespace WinQuick
 {
-    /// <summary>
-    /// Provides application-specific behavior to supplement the default Application class.
-    /// </summary>
+    // 应用程序入口：初始化 DI 容器、创建主窗口并激活
     public partial class App : Application
     {
+        // 全局静态引用，供各页面/卡片获取 Window 句柄（如文件选择器）
         public static MainWindow? MainWindow { get; private set; }
         private Window? _window;
 
-        /// <summary>
-        /// Initializes the singleton application object.  This is the first line of authored code
-        /// executed, and as such is the logical equivalent of main() or WinMain().
-        /// </summary>
         public App()
         {
             InitializeComponent();
+            ConfigureServices();  // 在启动阶段注册所有服务和 ViewModel
+        } 
+
+        // DI 容器配置：按依赖顺序注册 日志 → 持久化 → 服务 → ViewModel
+        private void ConfigureServices()
+        {
+            var services = new ServiceCollection();
+
+            // --- 日志：FileLogger 写入文件，CompositeLogger 作为多 sink 组合 ---
+            var fileLogger = new FileLogger();
+            var compositeLogger = new CompositeLogger();
+            compositeLogger.AddSink(fileLogger);
+            services.AddSingleton<ILogger>(compositeLogger);
+            services.AddSingleton(compositeLogger);
+
+            // --- 持久化：设置和最近连接分别使用独立的 JSON 存储实现 ---
+            services.AddSingleton<ISettingsStore<AppSettings>>(
+                new JsonSettingsStore<AppSettings>(logger: compositeLogger));
+            services.AddSingleton<IRecentStore>(
+                new JsonRecentStore(logger: compositeLogger));
+
+            // --- 核心服务：YAML 配置解析、sing-box 进程管理 ---
+            services.AddSingleton<YamlConfigService>();
+            services.AddSingleton<ProxyService>();
+
+            // --- ViewModel：跨页面共享单例，通过 Ioc.Default 获取 ---
+            services.AddSingleton<ProxyViewModel>();
+
+            // 构建容器并交给 CommunityToolkit.Mvvm 的 Ioc 托管
+            var provider = services.BuildServiceProvider();
+            Ioc.Default.ConfigureServices(provider);
+
+            compositeLogger.Info("App services configured");
         }
 
-        /// <summary>
-        /// Invoked when the application is launched.
-        /// </summary>
-        /// <param name="args">Details about the launch request and process.</param>
-        protected override void OnLaunched(Microsoft.UI.Xaml.LaunchActivatedEventArgs args)
+        // WinUI 3 启动入口：创建主窗口、赋值静态引用、显示窗口
+        protected override void OnLaunched(LaunchActivatedEventArgs args)
         {
+            var logger = Ioc.Default.GetRequiredService<ILogger>();
+            logger.Info("App launching");
             _window = new MainWindow();
             MainWindow = _window as MainWindow;
             _window.Activate();
+            logger.Info("MainWindow activated");
         }
     }
 }

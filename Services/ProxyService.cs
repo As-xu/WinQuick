@@ -4,25 +4,29 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using WinQuick.Models;
+using WinQuick.Services.Logging;
 using WinQuick.Services.Parsers;
+using WinQuick.Services.Persistence;
 
 namespace WinQuick.Services
 {
     // 代理服务：管理 sing-box 进程生命周期、生成临时配置、设置/清除 Windows 系统代理
     public class ProxyService : IDisposable
     {
-        private readonly string _singBoxPath;           // sing-box.exe 路径（输出目录 Tools\）
-        private readonly string _tempDir;               // 临时配置目录（%Temp%\WinQuick\sing-box\）
-        private Process? _process;                      // sing-box 进程实例
-        private readonly YamlConfigService _configService;
+        private readonly string _singBoxPath;
+        private readonly string _tempDir;
+        private Process? _process;
+        private readonly ILogger? _logger;
+        private readonly IRecentStore? _recentStore;
 
-        public bool IsConnected { get; private set; }                     // 是否已连接
-        public ProxyMode CurrentMode { get; private set; }                // 当前代理模式
-        public event Action<bool>? ConnectionStateChanged;                // 连接状态变化事件
+        public bool IsConnected { get; private set; }
+        public ProxyMode CurrentMode { get; private set; }
+        public event Action<bool>? ConnectionStateChanged;
 
-        public ProxyService(YamlConfigService configService)
+        public ProxyService(ILogger? logger = null, IRecentStore? recentStore = null)
         {
-            _configService = configService;
+            _logger = logger;
+            _recentStore = recentStore;
             _singBoxPath = Path.Combine(AppContext.BaseDirectory, "Tools", "sing-box.exe");
             _tempDir = Path.Combine(Path.GetTempPath(), "WinQuick", "sing-box");
             Directory.CreateDirectory(_tempDir);
@@ -53,13 +57,22 @@ namespace WinQuick.Services
 
                 _process.Exited += (_, _) =>
                 {
-                    IsConnected = false;
-                    ConnectionStateChanged?.Invoke(false);
+                    _logger?.Warn($"sing-box process exited unexpectedly (exit code: {_process.ExitCode})");
+                    var dispatcher = App.MainWindow?.DispatcherQueue;
+                    if (dispatcher != null)
+                    {
+                        dispatcher.TryEnqueue(() =>
+                        {
+                            IsConnected = false;
+                            ConnectionStateChanged?.Invoke(false);
+                        });
+                    }
                 };
 
                 _process.Start();
 
                 // 等待 sing-box 启动完成
+                _logger?.Info($"Starting sing-box for {node.Name}, mode={mode}");
                 await Task.Delay(1500);
                 if (_process.HasExited)
                 {
@@ -67,19 +80,23 @@ namespace WinQuick.Services
                     throw new Exception($"sing-box 启动失败: {error}");
                 }
 
+                _logger?.Info("sing-box started successfully");
                 CurrentMode = mode;
                 IsConnected = true;
 
                 if (mode == ProxyMode.System)
+                {
                     SetSystemProxy(true, httpPort);
+                    _logger?.Info($"System proxy enabled on port {httpPort}");
+                }
 
-                _configService.AddRecent(node.Name);
+                _recentStore?.AddRecent(node.Name);
                 ConnectionStateChanged?.Invoke(true);
                 return true;
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"Connect failed: {ex.Message}");
+                _logger?.Error($"Connect failed: {ex.Message}", ex);
                 await Disconnect();
                 return false;
             }
@@ -88,6 +105,7 @@ namespace WinQuick.Services
         // 断开连接：杀死 sing-box 进程 → 清除系统代理 → 清理临时配置
         public async Task Disconnect()
         {
+            _logger?.Info("Disconnecting proxy");
             if (_process is { HasExited: false })
             {
                 _process.Kill();
@@ -95,7 +113,10 @@ namespace WinQuick.Services
             }
 
             if (CurrentMode == ProxyMode.System)
+            {
                 SetSystemProxy(false);
+                _logger?.Info("System proxy disabled");
+            }
 
             IsConnected = false;
             CurrentMode = ProxyMode.System;
@@ -151,11 +172,15 @@ namespace WinQuick.Services
         private const int INTERNET_OPTION_SETTINGS_CHANGED = 39;
         private const int INTERNET_OPTION_REFRESH = 37;
 
-        private static void SetSystemProxy(bool enable, int port = 7890)
+        private void SetSystemProxy(bool enable, int port = 7890)
         {
             var keyPath = @"Software\Microsoft\Windows\CurrentVersion\Internet Settings";
             using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(keyPath, writable: true);
-            if (key == null) return;
+            if (key == null)
+            {
+                _logger?.Error("SetSystemProxy: cannot open registry key");
+                return;
+            }
 
             if (enable)
             {
