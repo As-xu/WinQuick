@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using CommunityToolkit.Mvvm.DependencyInjection;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
@@ -21,7 +22,7 @@ namespace WinQuick
         {
             ["mainPanel"] = typeof(MainPanelPage),
             ["deploy"] = typeof(DeployPage),
-            ["optimize"] = typeof(OptimizePage),
+            ["gitConfig"] = typeof(GitConfigPage),
         };
 
         public MainWindow()
@@ -31,6 +32,11 @@ namespace WinQuick
 
             ExtendsContentIntoTitleBar = true;
             SetTitleBar(AppTitleBar);
+
+            // 设置窗口/任务栏图标（TitleBar.IconSource 仅控制标题栏，任务栏图标需通过 AppWindow.SetIcon）
+            var iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "StoreLogo.ico");
+            if (File.Exists(iconPath))
+                AppWindow.SetIcon(iconPath);
 
             // 设置窗口初始尺寸（客户端区域 800×700）
             AppWindow.ResizeClient(new Windows.Graphics.SizeInt32(800, 700));

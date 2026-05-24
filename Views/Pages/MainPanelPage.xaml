@@ -21,6 +21,26 @@
                     Margin="0,0,0,24"
                     Style="{StaticResource TitleTextBlockStyle}"
                     Text="主面板" />
+                <!--  开机自启  -->
+                <Grid
+                    x:Name="AutoStartCard"
+                    Style="{StaticResource CardStyle}"
+                    Padding="16,12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock
+                        Grid.Column="0"
+                        Text="开机自启"
+                        Style="{StaticResource BodyTextBlockStyle}"
+                        VerticalAlignment="Center" />
+                    <ToggleSwitch
+                        x:Name="AutoStartToggle"
+                        Grid.Column="1"
+                        Toggled="OnAutoStartToggled" />
+                </Grid>
+
                 <cards:ProxySettingsCard />
                 <cards:ProxyStatusBanner Margin="0,0,0,12" />
                 <cards:RecentConnectionsCard />

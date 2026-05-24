@@ -40,12 +40,16 @@ namespace WinQuick
             services.AddSingleton<IRecentStore>(
                 new JsonRecentStore(logger: compositeLogger));
 
-            // --- 核心服务：YAML 配置解析、sing-box 进程管理 ---
+            // --- 核心服务：YAML 配置解析、sing-box 进程管理、开机自启、Git 配置 ---
             services.AddSingleton<YamlConfigService>();
             services.AddSingleton<ProxyService>();
+            services.AddSingleton<StartupTaskService>();
+            services.AddSingleton<GitConfigService>();
+            services.AddSingleton<JsonGitProfileStore>();
 
             // --- ViewModel：跨页面共享单例，通过 Ioc.Default 获取 ---
             services.AddSingleton<ProxyViewModel>();
+            services.AddSingleton<GitConfigViewModel>();
 
             // 构建容器并交给 CommunityToolkit.Mvvm 的 Ioc 托管
             var provider = services.BuildServiceProvider();

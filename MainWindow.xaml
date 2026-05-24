@@ -20,9 +20,9 @@
             <!--  App Content  -->
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
-        <TitleBar Title="WinUI Notes" x:Name="AppTitleBar">
+        <TitleBar Title="Win Quick" x:Name="AppTitleBar">
             <TitleBar.IconSource>
-                <FontIconSource Glyph="&#xF4AA;" />
+                <ImageIconSource ImageSource="ms-appx:///Assets/StoreLogo.ico" />
             </TitleBar.IconSource>
         </TitleBar>
         <!--  侧边栏导航 + 页面 Frame，选中菜单项时通过 SelectionChanged 事件切换页面  -->
@@ -45,9 +45,9 @@
                         <FontIcon Glyph="&#xE724;" />
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
-                <NavigationViewItem Content="系统优化" Tag="optimize">
+                <NavigationViewItem Content="Git 配置" Tag="gitConfig">
                     <NavigationViewItem.Icon>
-                        <FontIcon Glyph="&#xe977;" />
+                        <FontIcon Glyph="&#xE90F;" />
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
             </NavigationView.MenuItems>

@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<UserControl
+    x:Class="WinQuick.Views.Cards.GitCurrentConfigCard"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:models="using:WinQuick.Models">
+
+    <Grid Style="{StaticResource CardStyle}" Padding="16,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!--  头部：可点击折叠/展开  -->
+        <Button Grid.Row="0" Click="OnToggleExpand"
+                Background="Transparent" Padding="0" HorizontalAlignment="Stretch"
+                HorizontalContentAlignment="Stretch">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <!--  折叠/展开图标  -->
+                <TextBlock x:Name="ExpandIcon" Grid.Column="0"
+                           Text="&#xE76C;" FontFamily="Segoe MDL2 Assets"
+                           FontSize="12" VerticalAlignment="Center"
+                           Margin="0,0,8,0" />
+                <!--  标题 + 当前配置名  -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                    <TextBlock Text="当前生效配置" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                    <TextBlock x:Name="ProfileNameLabel"
+                               Foreground="{ThemeResource AccentFillColorDefaultBrush}"
+                               Style="{StaticResource BodyTextBlockStyle}"
+                               Visibility="Collapsed" />
+                </StackPanel>
+                <!--  配置项数 + 刷新  -->
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+                    <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               Style="{StaticResource CaptionTextBlockStyle}"
+                               VerticalAlignment="Center">
+                        <Run Text="(" /><Run Text="{x:Bind ViewModel.CurrentConfig.Count, Mode=OneWay}" /><Run Text=" 项)" />
+                    </TextBlock>
+                    <Button Content="&#xE72C;" Click="OnRefreshClick"
+                            FontFamily="Segoe MDL2 Assets" Padding="8,4" />
+                </StackPanel>
+            </Grid>
+        </Button>
+
+        <!--  折叠内容：配置列表  -->
+        <Border x:Name="ContentArea" Grid.Row="1" Visibility="Collapsed"
+                Margin="0,12,0,0" MaxHeight="240">
+            <ListView ItemsSource="{x:Bind ViewModel.CurrentConfig, Mode=OneWay}"
+                      SelectionMode="None">
+                <ListView.ItemTemplate>
+                    <DataTemplate x:DataType="models:GitConfigEntry">
+                        <Grid Padding="4,2" ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" MinWidth="140" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="{x:Bind Key}"
+                                       FontFamily="Consolas"
+                                       Foreground="{ThemeResource AccentFillColorDefaultBrush}" />
+                            <TextBlock Grid.Column="1" Text="{x:Bind Value}"
+                                       FontFamily="Consolas"
+                                       TextTrimming="CharacterEllipsis" />
+                        </Grid>
+                    </DataTemplate>
+                </ListView.ItemTemplate>
+            </ListView>
+        </Border>
+    </Grid>
+</UserControl>
