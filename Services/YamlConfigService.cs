@@ -98,17 +98,18 @@ namespace WinQuick.Services
 
             _logger?.Info($"YAML parsed: {Nodes.Count} nodes, {Groups.Count} groups, {filteredCount} filtered");
 
-            // 持久化原始文件
+            // 持久化原始文件（跳过同路径复制，避免 IOException）
             var destPath = Path.Combine(_configDir, Path.GetFileName(sourcePath));
-            File.Copy(sourcePath, destPath, overwrite: true);
+            if (!string.Equals(sourcePath, destPath, StringComparison.OrdinalIgnoreCase))
+                File.Copy(sourcePath, destPath, overwrite: true);
         }
 
-        // 按国家分组节点，"其他地区"排最后，其余按字母序
+        // 按国家分组节点：香港排第一，其他国家排最后，其余按字母序
         public Dictionary<string, List<ProxyNode>> GetNodesByCountry()
         {
             return Nodes
                 .GroupBy(n => n.Country)
-                .OrderBy(g => g.Key == "其他地区" ? 1 : 0)
+                .OrderBy(g => g.Key == "香港" ? 0 : g.Key == "其他国家" ? 2 : 1)
                 .ThenBy(g => g.Key)
                 .ToDictionary(g => g.Key, g => g.OrderBy(n => n.Name).ToList());
         }

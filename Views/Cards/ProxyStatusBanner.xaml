@@ -6,8 +6,10 @@
 
     <Border Padding="12,8" CornerRadius="6"
             Background="{ThemeResource AccentFillColorDefaultBrush}">
-        <TextBlock
-            Text="{x:Bind ViewModel.StatusText, Mode=OneWay}"
-            Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}" />
+        <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBlock
+                Text="{x:Bind ViewModel.StatusText, Mode=OneWay}"
+                Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}" />
+        </StackPanel>
     </Border>
 </UserControl>

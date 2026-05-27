@@ -6,7 +6,6 @@ using System.Threading.Tasks;
 using WinQuick.Models;
 using WinQuick.Services.Logging;
 using WinQuick.Services.Parsers;
-using WinQuick.Services.Persistence;
 
 namespace WinQuick.Services
 {
@@ -17,19 +16,30 @@ namespace WinQuick.Services
         private readonly string _tempDir;
         private Process? _process;
         private readonly ILogger? _logger;
-        private readonly IRecentStore? _recentStore;
+        private int _currentHttpPort;
 
         public bool IsConnected { get; private set; }
         public ProxyMode CurrentMode { get; private set; }
         public event Action<bool>? ConnectionStateChanged;
 
-        public ProxyService(ILogger? logger = null, IRecentStore? recentStore = null)
+        public ProxyService(ILogger? logger = null)
         {
             _logger = logger;
-            _recentStore = recentStore;
             _singBoxPath = Path.Combine(AppContext.BaseDirectory, "Tools", "sing-box.exe");
             _tempDir = Path.Combine(Path.GetTempPath(), "WinQuick", "sing-box");
             Directory.CreateDirectory(_tempDir);
+
+            // 启动时杀掉残留的 sing-box 进程（上次异常退出未清理）
+            KillAllSingBoxProcesses();
+        }
+
+        // 强制终止本机所有 sing-box 进程（启动清理 + 退出清理共用）
+        public static void KillAllSingBoxProcesses()
+        {
+            foreach (var proc in Process.GetProcessesByName("sing-box"))
+            {
+                try { proc.Kill(); } catch { }
+            }
         }
 
         // 连接指定节点：生成 sing-box 配置 → 启动进程 → 视模式设置系统代理
@@ -82,6 +92,7 @@ namespace WinQuick.Services
 
                 _logger?.Info("sing-box started successfully");
                 CurrentMode = mode;
+                _currentHttpPort = httpPort;
                 IsConnected = true;
 
                 if (mode == ProxyMode.System)
@@ -90,7 +101,6 @@ namespace WinQuick.Services
                     _logger?.Info($"System proxy enabled on port {httpPort}");
                 }
 
-                _recentStore?.AddRecent(node.Name);
                 ConnectionStateChanged?.Invoke(true);
                 return true;
             }
@@ -100,6 +110,32 @@ namespace WinQuick.Services
                 await Disconnect();
                 return false;
             }
+        }
+
+        // 切换模式时调用：不重启 sing-box，仅更新系统代理设置
+        public void UpdateMode(ProxyMode mode)
+        {
+            System.Diagnostics.Debug.WriteLine($"[ProxyService] UpdateMode: {CurrentMode} → {mode}, IsConnected={IsConnected}");
+            if (!IsConnected)
+            {
+                System.Diagnostics.Debug.WriteLine("[ProxyService] UpdateMode: skipped (not connected)");
+                return;
+            }
+
+            if (mode == ProxyMode.System)
+            {
+                SetSystemProxy(true, _currentHttpPort);
+                _logger?.Info($"System proxy enabled on port {_currentHttpPort}");
+                System.Diagnostics.Debug.WriteLine($"[ProxyService] System proxy enabled, port={_currentHttpPort}");
+            }
+            else if (CurrentMode == ProxyMode.System)
+            {
+                SetSystemProxy(false);
+                _logger?.Info("System proxy disabled");
+                System.Diagnostics.Debug.WriteLine("[ProxyService] System proxy disabled");
+            }
+
+            CurrentMode = mode;
         }
 
         // 断开连接：杀死 sing-box 进程 → 清除系统代理 → 清理临时配置

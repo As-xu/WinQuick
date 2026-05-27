@@ -10,7 +10,9 @@ namespace WinQuick.Helpers
         // 枚举 → bool：值等于 parameter 时返回 true
         public object Convert(object value, Type targetType, object parameter, string language)
         {
-            return value?.ToString() == parameter?.ToString();
+            var result = value?.ToString() == parameter?.ToString();
+            System.Diagnostics.Debug.WriteLine($"[EnumToBoolConverter] Convert: value={value?.ToString() ?? "null"}, param={parameter}, result={result}");
+            return result;
         }
 
         // bool → 枚举：勾选时将 parameter 解析回枚举值

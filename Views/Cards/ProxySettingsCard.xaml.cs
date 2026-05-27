@@ -1,6 +1,8 @@
+using System;
 using CommunityToolkit.Mvvm.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using WinQuick.Models;
 using WinQuick.ViewModels;
 
 namespace WinQuick.Views.Cards
@@ -15,6 +17,16 @@ namespace WinQuick.Views.Cards
         {
             InitializeComponent();
             ViewModel = Ioc.Default.GetRequiredService<ProxyViewModel>();
+        }
+
+        private void OnModeRadioButtonClick(object sender, RoutedEventArgs e)
+        {
+            if (sender is RadioButton radio && radio.Tag is string tag)
+            {
+                System.Diagnostics.Debug.WriteLine($"[ProxySettingsCard] OnModeRadioButtonClick: Tag={tag}, CurrentMode={ViewModel.SelectedMode}");
+                ViewModel.SelectedMode = Enum.Parse<ProxyMode>(tag);
+                System.Diagnostics.Debug.WriteLine($"[ProxySettingsCard] OnModeRadioButtonClick: After set, Mode={ViewModel.SelectedMode}");
+            }
         }
 
         private async void OnConnectClick(object sender, RoutedEventArgs e)

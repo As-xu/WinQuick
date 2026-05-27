@@ -57,6 +57,31 @@ namespace WinQuick.ViewModels
         [ObservableProperty]
         private int _nodeCount;
 
+        [ObservableProperty]
+        private int _localHttpPort = 7890;
+
+        [ObservableProperty]
+        private int _localSocksPort = 7891;
+
+        [ObservableProperty]
+        private bool _isConnecting;
+
+        [ObservableProperty]
+        private string _connectButtonText = "连接";
+
+        public bool CanConnect => HasConfig && !IsConnecting;
+
+        partial void OnIsConnectingChanged(bool value)
+        {
+            ConnectButtonText = value ? "连接中..." : "连接";
+            OnPropertyChanged(nameof(CanConnect));
+        }
+
+        partial void OnHasConfigChanged(bool value)
+        {
+            OnPropertyChanged(nameof(CanConnect));
+        }
+
         // 构造函数由 DI 容器调用，注入所有依赖；启动时自动恢复上次状态
         public ProxyViewModel(
             YamlConfigService configService,
@@ -74,21 +99,30 @@ namespace WinQuick.ViewModels
             _proxyService.ConnectionStateChanged += state =>
             {
                 IsConnected = state;
-                StatusText = state ? "已连接" : "未连接";
+                RefreshStatusText();
             };
 
             var settings = _settingsStore.Load();
             SelectedMode = Enum.TryParse<ProxyMode>(settings.ProxyMode, out var mode) ? mode : ProxyMode.Local;
+            LocalHttpPort = settings.LocalHttpPort > 0 ? settings.LocalHttpPort : 7890;
+            LocalSocksPort = settings.LocalSocksPort > 0 ? settings.LocalSocksPort : 7891;
             RecentNodes = new ObservableCollection<RecentEntry>(_recentStore.LoadRecent());
 
             // 启动时自动加载上次使用的配置文件
             if (!string.IsNullOrEmpty(settings.ActiveConfigFile))
             {
-                var configPath = Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                    "WinQuick", "configs", settings.ActiveConfigFile);
-                if (File.Exists(configPath))
-                    _ = ImportYamlFile(configPath);
+                try
+                {
+                    var configPath = Path.Combine(
+                        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                        "WinQuick", "configs", settings.ActiveConfigFile);
+                    if (File.Exists(configPath))
+                        ImportYamlFile(configPath).GetAwaiter().GetResult();
+                }
+                catch (Exception ex)
+                {
+                    _logger?.Error($"Failed to load config on startup: {ex.Message}", ex);
+                }
             }
         }
 
@@ -124,22 +158,32 @@ namespace WinQuick.ViewModels
             }
 
             _logger?.Info($"Connecting to {SelectedNode.Name} ({SelectedNode.Type}, mode={SelectedMode})");
+            IsConnecting = true;
 
-            var settings = _settingsStore.Load();
-            var success = await _proxyService.Connect(
-                SelectedNode, SelectedMode, settings.LocalHttpPort, settings.LocalSocksPort);
-
-            if (success)
+            try
             {
-                _logger?.Info($"Connected to {SelectedNode.Name}");
-                settings.LastSelectedNode = SelectedNode.Name;
-                settings.ProxyMode = SelectedMode.ToString().ToLower();
-                _settingsStore.Save(settings);
-                RefreshRecent();
+                var settings = _settingsStore.Load();
+                var success = await _proxyService.Connect(
+                    SelectedNode, SelectedMode, LocalHttpPort, LocalSocksPort);
+
+                if (success)
+                {
+                    _logger?.Info($"Connected to {SelectedNode.Name}");
+                    _recentStore.AddRecent(SelectedNode.Name);
+                    System.Diagnostics.Debug.WriteLine($"[ProxyViewModel] AddRecent: {SelectedNode.Name}, recent count after add: {_recentStore.LoadRecent().Count}");
+                    settings.LastSelectedNode = SelectedNode.Name;
+                    settings.ProxyMode = SelectedMode.ToString().ToLower();
+                    _settingsStore.Save(settings);
+                    RefreshRecent();
+                }
+                else
+                {
+                    _logger?.Error($"Failed to connect to {SelectedNode.Name}");
+                }
             }
-            else
+            finally
             {
-                _logger?.Error($"Failed to connect to {SelectedNode.Name}");
+                IsConnecting = false;
             }
         }
 
@@ -149,6 +193,17 @@ namespace WinQuick.ViewModels
         {
             _logger?.Info("User requested disconnect");
             await _proxyService.Disconnect();
+        }
+
+        // 最近连接快捷入口：根据最近条目查找节点并选中（不自动连接）
+        public void SelectNodeByName(string name)
+        {
+            _logger?.Info($"SelectNodeByName: {name}");
+            var node = _configService.FindNode(name);
+            if (node != null)
+                SelectedNode = node;
+            else
+                _logger?.Warn($"SelectNodeByName: node not found: {name}");
         }
 
         // 最近连接快捷入口：根据最近条目查找节点并直接发起连接
@@ -171,6 +226,47 @@ namespace WinQuick.ViewModels
         {
             _ = value;
             FilterGroups();
+        }
+
+        partial void OnSelectedModeChanged(ProxyMode value)
+        {
+            _logger?.Debug($"SelectedMode changed to: {value}");
+            if (IsConnected)
+                _proxyService.UpdateMode(value);
+        }
+
+        partial void OnSelectedNodeChanged(ProxyNode? value)
+        {
+            _logger?.Debug($"SelectedNode changed to: {value?.Name ?? "null"}");
+            RefreshStatusText();
+        }
+
+        partial void OnLocalHttpPortChanged(int value)
+        {
+            _logger?.Debug($"LocalHttpPort changed to: {value}");
+            var settings = _settingsStore.Load();
+            settings.LocalHttpPort = value;
+            _settingsStore.Save(settings);
+            if (IsConnected)
+                RefreshStatusText();
+        }
+
+        partial void OnLocalSocksPortChanged(int value)
+        {
+            _logger?.Debug($"LocalSocksPort changed to: {value}");
+            var settings = _settingsStore.Load();
+            settings.LocalSocksPort = value;
+            _settingsStore.Save(settings);
+        }
+
+        private void RefreshStatusText()
+        {
+            if (IsConnected && SelectedNode != null)
+                StatusText = $"已连接 · {SelectedNode.Name} · 端口 {LocalHttpPort}";
+            else if (SelectedNode != null)
+                StatusText = $"未连接 · {SelectedNode.Name}";
+            else
+                StatusText = "未连接";
         }
 
         private void RefreshGroupedNodes()
@@ -200,7 +296,9 @@ namespace WinQuick.ViewModels
 
         private void RefreshRecent()
         {
-            RecentNodes = new ObservableCollection<RecentEntry>(_recentStore.LoadRecent());
+            var list = _recentStore.LoadRecent();
+            System.Diagnostics.Debug.WriteLine($"[ProxyViewModel] RefreshRecent: loaded {list.Count} entries, first: {(list.FirstOrDefault()?.Name ?? "none")}");
+            RecentNodes = new ObservableCollection<RecentEntry>(list);
         }
     }
 

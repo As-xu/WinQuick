@@ -53,19 +53,25 @@ namespace WinQuick.Services.Persistence
 
         public void AddRecent(string nodeName)
         {
+            System.Diagnostics.Debug.WriteLine($"[JsonRecentStore] AddRecent: {nodeName}, file: {_filePath}");
             var recent = LoadRecent();
+            System.Diagnostics.Debug.WriteLine($"[JsonRecentStore] LoadRecent returned {recent.Count} entries");
             var existing = recent.FirstOrDefault(r => r.Name == nodeName);
             if (existing != null)
             {
                 existing.LastConnected = DateTime.Now;
                 existing.ConnectCount++;
+                System.Diagnostics.Debug.WriteLine($"[JsonRecentStore] Updated existing entry, ConnectCount: {existing.ConnectCount}");
             }
             else
             {
                 recent.Insert(0, new RecentEntry { Name = nodeName, LastConnected = DateTime.Now, ConnectCount = 1 });
+                System.Diagnostics.Debug.WriteLine($"[JsonRecentStore] Inserted new entry");
             }
             recent = recent.OrderByDescending(r => r.LastConnected).Take(10).ToList();
+            System.Diagnostics.Debug.WriteLine($"[JsonRecentStore] After ordering and Take(10): {recent.Count} entries");
             SaveRecent(recent);
+            System.Diagnostics.Debug.WriteLine($"[JsonRecentStore] Saved to {_filePath}");
         }
     }
 }

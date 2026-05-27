@@ -26,15 +26,19 @@
             </Grid.ColumnDefinitions>
             <StackPanel Orientation="Horizontal" Spacing="6">
                 <RadioButton Content="系统代理" Tag="System"
-                             IsChecked="{x:Bind ViewModel.SelectedMode, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=System, Mode=TwoWay}" />
+                             IsChecked="{x:Bind ViewModel.SelectedMode, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=System, Mode=OneWay}"
+                             Click="OnModeRadioButtonClick" />
                 <RadioButton Content="本地端口" Tag="Local"
-                             IsChecked="{x:Bind ViewModel.SelectedMode, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Local, Mode=TwoWay}" />
+                             IsChecked="{x:Bind ViewModel.SelectedMode, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Local, Mode=OneWay}"
+                             Click="OnModeRadioButtonClick" />
                 <RadioButton Content="应用内" Tag="App"
-                             IsChecked="{x:Bind ViewModel.SelectedMode, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=App, Mode=TwoWay}" />
+                             IsChecked="{x:Bind ViewModel.SelectedMode, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=App, Mode=OneWay}"
+                             Click="OnModeRadioButtonClick" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
-                <Button Content="连接" Click="OnConnectClick"
-                        IsEnabled="{x:Bind ViewModel.HasConfig, Mode=OneWay}" />
+                <Button Content="{x:Bind ViewModel.ConnectButtonText, Mode=OneWay}"
+                        Click="OnConnectClick"
+                        IsEnabled="{x:Bind ViewModel.CanConnect, Mode=OneWay}" />
                 <Button Content="断开" Click="OnDisconnectClick"
                         IsEnabled="{x:Bind ViewModel.IsConnected, Mode=OneWay}" />
             </StackPanel>

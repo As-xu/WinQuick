@@ -69,6 +69,9 @@
   <ItemGroup>
     <Resource Remove="doc\**" />
   </ItemGroup>
+  <ItemGroup>
+    <Folder Include="docs\summary\" />
+  </ItemGroup>
 
   <!--
     Defining the "HasPackageAndPublishMenuAddedByProject" property here allows the Solution

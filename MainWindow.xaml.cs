@@ -21,6 +21,7 @@ namespace WinQuick
         private readonly Dictionary<string, Type> _pageMap = new()
         {
             ["mainPanel"] = typeof(MainPanelPage),
+            ["proxyManagement"] = typeof(ProxyManagementPage),
             ["deploy"] = typeof(DeployPage),
             ["gitConfig"] = typeof(GitConfigPage),
         };

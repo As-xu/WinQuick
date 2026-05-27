@@ -65,6 +65,14 @@ namespace WinQuick
             logger.Info("App launching");
             _window = new MainWindow();
             MainWindow = _window as MainWindow;
+
+            // 窗口关闭时清理 sing-box 进程和系统代理
+            _window.Closed += (_, _) =>
+            {
+                logger.Info("Window closed, cleaning up sing-box");
+                ProxyService.KillAllSingBoxProcesses();
+            };
+
             _window.Activate();
             logger.Info("MainWindow activated");
         }

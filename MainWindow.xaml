@@ -40,6 +40,11 @@
                         <FontIcon Glyph="&#xe70a;" />
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
+                <NavigationViewItem Content="代理管理" Tag="proxyManagement">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE774;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
                 <NavigationViewItem Content="开发快速部署" Tag="deploy">
                     <NavigationViewItem.Icon>
                         <FontIcon Glyph="&#xE724;" />
